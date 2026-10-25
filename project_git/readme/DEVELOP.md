@@ -3,7 +3,9 @@
 A bridge module (see `project_github` / `project_gitlab` as references)
 connects one git hosting platform to this base. It provides:
 
-1. **A controller child** extending `ProjectGitWebhook`:
+1. **A controller child** extending `ProjectGitWebhook`. The base
+   accepts only a JSON object as request body: any other body, form data
+   included, is rejected with the 400 status before the hooks below run.
 
    - `_detect_event_source(headers)`: claim the requests of your
      platform by their specific header, falling through to `super()`

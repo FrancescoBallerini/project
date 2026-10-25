@@ -522,7 +522,11 @@ Technical &gt; Parameters &gt; System Parameters</strong>:</p>
 <li>the <strong>webhook secret</strong> of each platform (e.g.
 <tt class="docutils literal">project_github.webhook_secret</tt>): the secret token set on the
 webhooks. Incoming requests are rejected when the parameter of their
-platform is missing or still set to the demo default.</li>
+platform is missing or still set to the demo default. A rejected
+request gets an HTTP error status (503 when the parameter is missing,
+401 when the token or signature does not match), so the platform shows
+the delivery as failed and it can be redelivered once the
+configuration is fixed.</li>
 <li>the <strong>API token</strong> used by Odoo to call the platform (e.g.
 <tt class="docutils literal">project_github.token</tt>).</li>
 </ul>
@@ -758,7 +762,9 @@ it never posts duplicates.</li>
 <p>A bridge module (see <tt class="docutils literal">project_github</tt> / <tt class="docutils literal">project_gitlab</tt> as
 references) connects one git hosting platform to this base. It provides:</p>
 <ol class="arabic">
-<li><p class="first"><strong>A controller child</strong> extending <tt class="docutils literal">ProjectGitWebhook</tt>:</p>
+<li><p class="first"><strong>A controller child</strong> extending <tt class="docutils literal">ProjectGitWebhook</tt>. The base
+accepts only a JSON object as request body: any other body, form data
+included, is rejected with the 400 status before the hooks below run.</p>
 <ul>
 <li><p class="first"><tt class="docutils literal">_detect_event_source(headers)</tt>: claim the requests of your
 platform by their specific header, falling through to <tt class="docutils literal">super()</tt>

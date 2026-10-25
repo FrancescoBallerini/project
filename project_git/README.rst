@@ -159,7 +159,11 @@ Technical > Parameters > System Parameters**:
 - the **webhook secret** of each platform (e.g.
   ``project_github.webhook_secret``): the secret token set on the
   webhooks. Incoming requests are rejected when the parameter of their
-  platform is missing or still set to the demo default.
+  platform is missing or still set to the demo default. A rejected
+  request gets an HTTP error status (503 when the parameter is missing,
+  401 when the token or signature does not match), so the platform shows
+  the delivery as failed and it can be redelivered once the
+  configuration is fixed.
 - the **API token** used by Odoo to call the platform (e.g.
   ``project_github.token``).
 
@@ -384,7 +388,9 @@ Writing a platform bridge
 A bridge module (see ``project_github`` / ``project_gitlab`` as
 references) connects one git hosting platform to this base. It provides:
 
-1. **A controller child** extending ``ProjectGitWebhook``:
+1. **A controller child** extending ``ProjectGitWebhook``. The base
+   accepts only a JSON object as request body: any other body, form data
+   included, is rejected with the 400 status before the hooks below run.
 
    - ``_detect_event_source(headers)``: claim the requests of your
      platform by their specific header, falling through to ``super()``
