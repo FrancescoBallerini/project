@@ -778,9 +778,23 @@ bridge, for example:</p>
 </span>    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_detect_event_source</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
 </pre>
 </li>
+<li><p class="first"><tt class="docutils literal"><span class="pre">_get_webhook_secret_&lt;source&gt;()</span></tt>: return the webhook secret
+configured for your platform, usually read from a system parameter
+of the bridge. Without this hook, or without a configured secret,
+every request is rejected with the 503 status. The GitHub bridge,
+for example:</p>
+<pre class="code python literal-block">
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_webhook_secret_github</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span><span class="w">
+</span>    <span class="k">return</span> <span class="p">(</span><span class="w">
+</span>        <span class="n">request</span><span class="o">.</span><span class="n">env</span><span class="p">[</span><span class="s2">&quot;ir.config_parameter&quot;</span><span class="p">]</span><span class="w">
+</span>        <span class="o">.</span><span class="n">sudo</span><span class="p">()</span><span class="w">
+</span>        <span class="o">.</span><span class="n">get_param</span><span class="p">(</span><span class="s2">&quot;project_github.webhook_secret&quot;</span><span class="p">)</span><span class="w">
+</span>    <span class="p">)</span>
+</pre>
+</li>
 <li><p class="first"><tt class="docutils literal"><span class="pre">_verify_webhook_token_&lt;source&gt;(token)</span></tt>: authorize the request
-the way your platform does (verbatim token header, payload
-signature, …).</p>
+against that secret, the way your platform does (verbatim token
+header, payload signature, …).</p>
 </li>
 <li><p class="first"><tt class="docutils literal"><span class="pre">_parse_git_request_data_&lt;source&gt;(event,</span> headers)</tt>: normalize the
 request-level data. The parser must set the common keys <tt class="docutils literal">source</tt>

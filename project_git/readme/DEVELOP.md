@@ -20,9 +20,24 @@ connects one git hosting platform to this base. It provides:
          return super()._detect_event_source(headers)
      ```
 
-   - `_verify_webhook_token_<source>(token)`: authorize the request the
-     way your platform does (verbatim token header, payload
-     signature, ...).
+   - `_get_webhook_secret_<source>()`: return the webhook secret
+     configured for your platform, usually read from a system parameter
+     of the bridge. Without this hook, or without a configured secret,
+     every request is rejected with the 503 status. The GitHub bridge,
+     for example:
+
+     ```python
+     def _get_webhook_secret_github(self):
+         return (
+             request.env["ir.config_parameter"]
+             .sudo()
+             .get_param("project_github.webhook_secret")
+         )
+     ```
+
+   - `_verify_webhook_token_<source>(token)`: authorize the request
+     against that secret, the way your platform does (verbatim token
+     header, payload signature, ...).
 
    - `_parse_git_request_data_<source>(event, headers)`: normalize the
      request-level data.
