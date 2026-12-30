@@ -146,6 +146,10 @@ Job > Jobs**.
   `_process_<event>_<platform>`), the traceback of a failed job tells
   what went wrong; fix the cause (typically a configuration issue) and
   requeue the job from its form — the processing is idempotent.
+- An event without any job: Odoo did not accept the delivery. The
+  webhook page on the platform shows the reason, and a scheduled action
+  asks the platform to send it again every hour (see *Recovery of the
+  failed deliveries* in *Configure*).
 - A PR/MR message that never showed up: when the platform API is
   unreachable, rate limited or in error, the platform library retries
   the call on the spot and, if that is not enough, the posting job is

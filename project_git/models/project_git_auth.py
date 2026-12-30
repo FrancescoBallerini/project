@@ -23,9 +23,15 @@ class ProjectGitAuth(models.AbstractModel):
     _description = "Git Platform Authentication"
 
     @api.model
-    def _get_token_param(self, key):
+    def _is_token_param_set(self, key):
+        """Whether the system parameter holds a real token: neither
+        missing nor still set to the insecure demo default."""
         token = self.env["ir.config_parameter"].sudo().get_param(key)
-        if not token or token in BANNED_TOKENS:
+        return bool(token) and token not in BANNED_TOKENS
+
+    @api.model
+    def _get_token_param(self, key):
+        if not self._is_token_param_set(key):
             raise UserError(
                 _(
                     "The %s system parameter is missing or still set to "
@@ -33,4 +39,4 @@ class ProjectGitAuth(models.AbstractModel):
                     key,
                 )
             )
-        return token
+        return self.env["ir.config_parameter"].sudo().get_param(key)

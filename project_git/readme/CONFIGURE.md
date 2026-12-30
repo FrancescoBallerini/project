@@ -59,6 +59,25 @@ Technical > Parameters > System Parameters**:
 - the **API token** used by Odoo to call the platform (e.g.
   `project_github.token`).
 
+## Recovery of the failed deliveries
+
+The platforms do not reliably retry a webhook delivery that Odoo did
+not accept, for example because Odoo was down or the webhook secret was
+wrong. The **Project Git: recover failed webhook deliveries** scheduled
+action (**Settings > Technical > Automation > Scheduled Actions**) runs
+every hour, and asks the platform to send these deliveries again. It
+needs no setup besides the API token of the bridge, with the permission
+to manage the webhooks (see the bridge documentation); the repositories
+of a platform without API token are skipped. Archive the scheduled
+action to turn the recovery off.
+
+Each repository has its own queue job, whose result tells how many
+deliveries were resent, or what to fix in the configuration. A run
+resends at most 5 deliveries per repository, and only one when the last
+delivery failed too: the others follow in the next runs, once the
+platform reaches Odoo again. The platform keeps the deliveries for a few
+days only: older events cannot be recovered.
+
 ## Branch deletion
 
 A tracked branch record is kept by default when its branch is deleted

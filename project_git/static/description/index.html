@@ -400,6 +400,9 @@ the key is searched in the task names</p>
 <li><p class="first">post a message on the pull/merge request with a link to the related
 task(s)</p>
 </li>
+<li><p class="first">recover the webhook deliveries lost while Odoo was unreachable, by
+asking the platform to send them again</p>
+</li>
 <li><p class="first">tag the related tasks with the pull/merge request status and the CI
 pipeline status</p>
 </li>
@@ -412,31 +415,32 @@ pipeline status</p>
 <li><a class="reference internal" href="#configuration-at-a-glance" id="toc-entry-3">Configuration at a glance</a></li>
 <li><a class="reference internal" href="#webhook-endpoint" id="toc-entry-4">Webhook endpoint</a></li>
 <li><a class="reference internal" href="#system-parameters" id="toc-entry-5">System parameters</a></li>
-<li><a class="reference internal" href="#branch-deletion" id="toc-entry-6">Branch deletion</a></li>
-<li><a class="reference internal" href="#project-mapping" id="toc-entry-7">Project mapping</a></li>
-<li><a class="reference internal" href="#task-keys" id="toc-entry-8">Task keys</a></li>
+<li><a class="reference internal" href="#recovery-of-the-failed-deliveries" id="toc-entry-6">Recovery of the failed deliveries</a></li>
+<li><a class="reference internal" href="#branch-deletion" id="toc-entry-7">Branch deletion</a></li>
+<li><a class="reference internal" href="#project-mapping" id="toc-entry-8">Project mapping</a></li>
+<li><a class="reference internal" href="#task-keys" id="toc-entry-9">Task keys</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#usage" id="toc-entry-9">Usage</a><ul>
-<li><a class="reference internal" href="#how-the-matching-works" id="toc-entry-10">How the matching works</a><ul>
-<li><a class="reference internal" href="#matching-by-issue-key" id="toc-entry-11">Matching by issue key</a></li>
-<li><a class="reference internal" href="#examples" id="toc-entry-12">Examples</a></li>
-<li><a class="reference internal" href="#which-entity-gets-linked" id="toc-entry-13">Which entity gets linked</a></li>
+<li><a class="reference internal" href="#usage" id="toc-entry-10">Usage</a><ul>
+<li><a class="reference internal" href="#how-the-matching-works" id="toc-entry-11">How the matching works</a><ul>
+<li><a class="reference internal" href="#matching-by-issue-key" id="toc-entry-12">Matching by issue key</a></li>
+<li><a class="reference internal" href="#examples" id="toc-entry-13">Examples</a></li>
+<li><a class="reference internal" href="#which-entity-gets-linked" id="toc-entry-14">Which entity gets linked</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#troubleshooting" id="toc-entry-14">Troubleshooting</a></li>
+<li><a class="reference internal" href="#troubleshooting" id="toc-entry-15">Troubleshooting</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#development" id="toc-entry-15">Development</a><ul>
-<li><a class="reference internal" href="#writing-a-platform-bridge" id="toc-entry-16">Writing a platform bridge</a></li>
+<li><a class="reference internal" href="#development" id="toc-entry-16">Development</a><ul>
+<li><a class="reference internal" href="#writing-a-platform-bridge" id="toc-entry-17">Writing a platform bridge</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#known-issues-roadmap" id="toc-entry-17">Known issues / Roadmap</a></li>
-<li><a class="reference internal" href="#bug-tracker" id="toc-entry-18">Bug Tracker</a></li>
-<li><a class="reference internal" href="#credits" id="toc-entry-19">Credits</a><ul>
-<li><a class="reference internal" href="#authors" id="toc-entry-20">Authors</a></li>
-<li><a class="reference internal" href="#contributors" id="toc-entry-21">Contributors</a></li>
-<li><a class="reference internal" href="#maintainers" id="toc-entry-22">Maintainers</a></li>
+<li><a class="reference internal" href="#known-issues-roadmap" id="toc-entry-18">Known issues / Roadmap</a></li>
+<li><a class="reference internal" href="#bug-tracker" id="toc-entry-19">Bug Tracker</a></li>
+<li><a class="reference internal" href="#credits" id="toc-entry-20">Credits</a><ul>
+<li><a class="reference internal" href="#authors" id="toc-entry-21">Authors</a></li>
+<li><a class="reference internal" href="#contributors" id="toc-entry-22">Contributors</a></li>
+<li><a class="reference internal" href="#maintainers" id="toc-entry-23">Maintainers</a></li>
 </ul>
 </li>
 </ul>
@@ -531,8 +535,26 @@ configuration is fixed.</li>
 <tt class="docutils literal">project_github.token</tt>).</li>
 </ul>
 </div>
+<div class="section" id="recovery-of-the-failed-deliveries">
+<h3><a class="toc-backref" href="#toc-entry-6">Recovery of the failed deliveries</a></h3>
+<p>The platforms do not reliably retry a webhook delivery that Odoo did not
+accept, for example because Odoo was down or the webhook secret was
+wrong. The <strong>Project Git: recover failed webhook deliveries</strong> scheduled
+action (<strong>Settings &gt; Technical &gt; Automation &gt; Scheduled Actions</strong>) runs
+every hour, and asks the platform to send these deliveries again. It
+needs no setup besides the API token of the bridge, with the permission
+to manage the webhooks (see the bridge documentation); the repositories
+of a platform without API token are skipped. Archive the scheduled
+action to turn the recovery off.</p>
+<p>Each repository has its own queue job, whose result tells how many
+deliveries were resent, or what to fix in the configuration. A run
+resends at most 5 deliveries per repository, and only one when the last
+delivery failed too: the others follow in the next runs, once the
+platform reaches Odoo again. The platform keeps the deliveries for a few
+days only: older events cannot be recovered.</p>
+</div>
 <div class="section" id="branch-deletion">
-<h3><a class="toc-backref" href="#toc-entry-6">Branch deletion</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-7">Branch deletion</a></h3>
 <p>A tracked branch record is kept by default when its branch is deleted on
 the platform. Set the <tt class="docutils literal">project_git.on_branch_deletion</tt> system
 parameter to <tt class="docutils literal">delete</tt> to remove the record instead (any other value
@@ -541,7 +563,7 @@ related tasks, commits and pull requests are kept, and the pull requests
 keep the branch name as plain text.</p>
 </div>
 <div class="section" id="project-mapping">
-<h3><a class="toc-backref" href="#toc-entry-7">Project mapping</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-8">Project mapping</a></h3>
 <p>Go to <strong>Project &gt; Configuration &gt; Projects</strong>, open the project and set
 the repository home page URL (e.g. <tt class="docutils literal"><span class="pre">https://github.com/myorg/myrepo</span></tt>)
 in the <strong>Git Project URL</strong> field of the <strong>Settings</strong> tab; a trailing
@@ -554,7 +576,7 @@ without a mapped project, pattern keys match nothing. Explicit
 <tt class="docutils literal">taskid#</tt>/<tt class="docutils literal">tid#</tt> references resolve globally and need no mapping.</p>
 </div>
 <div class="section" id="task-keys">
-<h3><a class="toc-backref" href="#toc-entry-8">Task keys</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-9">Task keys</a></h3>
 <p>Pattern matching looks for issue keys (e.g. <tt class="docutils literal"><span class="pre">ABC-123</span></tt>) in the
 reference fields of the tasks: the name, out of the box. A naming
 convention is enough — name your tasks <tt class="docutils literal"><span class="pre">ABC-123</span> Fix the login</tt> — but
@@ -566,7 +588,7 @@ with its key field).</p>
 </div>
 </div>
 <div class="section" id="usage">
-<h2><a class="toc-backref" href="#toc-entry-9">Usage</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-10">Usage</a></h2>
 <p>Link your git activity to a task, step by step:</p>
 <ol class="arabic">
 <li><p class="first"><strong>Map the Odoo project to the repository</strong> (see <em>Configure</em>).</p>
@@ -603,7 +625,7 @@ only).</p>
 <p>Entities referencing no task are not recorded at all, so unrelated
 repositories can safely share the same webhook endpoint.</p>
 <div class="section" id="how-the-matching-works">
-<h3><a class="toc-backref" href="#toc-entry-10">How the matching works</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-11">How the matching works</a></h3>
 <p>A reference written in your git activity (a commit message, a branch
 name, a PR/MR title) can point to a task in <strong>two different ways</strong>:</p>
 <ul>
@@ -625,7 +647,7 @@ same task carries different ids on staging and production).</p>
 </li>
 </ul>
 <div class="section" id="matching-by-issue-key">
-<h4><a class="toc-backref" href="#toc-entry-11">Matching by issue key</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-12">Matching by issue key</a></h4>
 <p>The referencing conventions mirror the Jira ones (see <a class="reference external" href="https://confluence.atlassian.com/jirasoftware/referencing-issues-in-your-development-work-1688898766.html">Referencing
 issues in your development
 work</a>):
@@ -654,7 +676,7 @@ common.</p>
 </ol>
 </div>
 <div class="section" id="examples">
-<h4><a class="toc-backref" href="#toc-entry-12">Examples</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-13">Examples</a></h4>
 <p>With a task named <tt class="docutils literal"><span class="pre">ABC-123</span> fix login</tt> in a project mapped to the
 repository:</p>
 <ul class="simple">
@@ -676,7 +698,7 @@ branch) to the task</li>
 </ul>
 </div>
 <div class="section" id="which-entity-gets-linked">
-<h4><a class="toc-backref" href="#toc-entry-13">Which entity gets linked</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-14">Which entity gets linked</a></h4>
 <p>Each entity is linked through its own references only — a commit never
 links a task just because it was pushed on a matching branch:</p>
 <table border="1" class="docutils">
@@ -735,7 +757,7 @@ PR/MR itself.</p>
 </div>
 </div>
 <div class="section" id="troubleshooting">
-<h3><a class="toc-backref" href="#toc-entry-14">Troubleshooting</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-15">Troubleshooting</a></h3>
 <p>Every webhook event is processed by a <tt class="docutils literal">queue_job</tt> job, and each
 message posted on a PR/MR (task link, warning) by a dedicated job of its
 own: with the developer mode activated, the jobs are listed under
@@ -745,6 +767,10 @@ own: with the developer mode activated, the jobs are listed under
 <tt class="docutils literal">_process_&lt;event&gt;_&lt;platform&gt;</tt>), the traceback of a failed job tells
 what went wrong; fix the cause (typically a configuration issue) and
 requeue the job from its form — the processing is idempotent.</li>
+<li>An event without any job: Odoo did not accept the delivery. The
+webhook page on the platform shows the reason, and a scheduled action
+asks the platform to send it again every hour (see <em>Recovery of the
+failed deliveries</em> in <em>Configure</em>).</li>
 <li>A PR/MR message that never showed up: when the platform API is
 unreachable, rate limited or in error, the platform library retries
 the call on the spot and, if that is not enough, the posting job is
@@ -756,9 +782,9 @@ it never posts duplicates.</li>
 </div>
 </div>
 <div class="section" id="development">
-<h2><a class="toc-backref" href="#toc-entry-15">Development</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-16">Development</a></h2>
 <div class="section" id="writing-a-platform-bridge">
-<h3><a class="toc-backref" href="#toc-entry-16">Writing a platform bridge</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-17">Writing a platform bridge</a></h3>
 <p>A bridge module (see <tt class="docutils literal">project_github</tt> / <tt class="docutils literal">project_gitlab</tt> as
 references) connects one git hosting platform to this base. It provides:</p>
 <ol class="arabic">
@@ -881,6 +907,16 @@ tags of the other platforms must survive your alignment.</p>
 in <tt class="docutils literal">_get_url_platform</tt> with the same claim-or-<tt class="docutils literal">super()</tt> pattern
 as above.</p>
 </li>
+<li><p class="first">Optionally, the recovery of the failed deliveries, on
+<tt class="docutils literal">project.project</tt>:
+<tt class="docutils literal"><span class="pre">_reprocess_failed_deliveries_&lt;source&gt;(project_url)</span></tt> reads the
+delivery log of the webhook from the platform, lets the generic
+<tt class="docutils literal">_select_deliveries_to_resend</tt> choose what to send again, and
+returns the outcome shown on the queue job. It requires
+<tt class="docutils literal"><span class="pre">_get_api_token_key_&lt;source&gt;(project_url)</span></tt>, returning the system
+parameter of the API token: the scheduled action skips the
+repositories without a token.</p>
+</li>
 <li><p class="first"><strong>Queue jobs</strong>: every job of the connector runs in the
 <tt class="docutils literal">root.project_git</tt> channel: the <tt class="docutils literal">project_git.channel_project_git</tt>
 record, returned by
@@ -896,7 +932,7 @@ covers all its jobs.</p>
 </div>
 </div>
 <div class="section" id="known-issues-roadmap">
-<h2><a class="toc-backref" href="#toc-entry-17">Known issues / Roadmap</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-18">Known issues / Roadmap</a></h2>
 <ul class="simple">
 <li>Pipeline tracking is currently GitLab-only; GitHub Actions support
 could be added in the same way (the CI status and tags already live in
@@ -917,7 +953,7 @@ event is safe.</li>
 </ul>
 </div>
 <div class="section" id="bug-tracker">
-<h2><a class="toc-backref" href="#toc-entry-18">Bug Tracker</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-19">Bug Tracker</a></h2>
 <p>Bugs are tracked on <a class="reference external" href="https://github.com/OCA/project/issues">GitHub Issues</a>.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
@@ -925,23 +961,23 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 <p>Do not contact contributors directly about support or help with technical issues.</p>
 </div>
 <div class="section" id="credits">
-<h2><a class="toc-backref" href="#toc-entry-19">Credits</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-20">Credits</a></h2>
 <div class="section" id="authors">
-<h3><a class="toc-backref" href="#toc-entry-20">Authors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-21">Authors</a></h3>
 <ul class="simple">
 <li>Jarsa</li>
 <li>Francesco Ballerini</li>
 </ul>
 </div>
 <div class="section" id="contributors">
-<h3><a class="toc-backref" href="#toc-entry-21">Contributors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-22">Contributors</a></h3>
 <ul class="simple">
 <li>Jesús Alan Ramos Rodríguez &lt;<a class="reference external" href="mailto:alan.ramos&#64;jarsa.com.mx">alan.ramos&#64;jarsa.com.mx</a>&gt;</li>
 <li>Francesco Ballerini &lt;<a class="reference external" href="mailto:francescobl.lavoro&#64;gmail.com">francescobl.lavoro&#64;gmail.com</a>&gt;</li>
 </ul>
 </div>
 <div class="section" id="maintainers">
-<h3><a class="toc-backref" href="#toc-entry-22">Maintainers</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-23">Maintainers</a></h3>
 <p>This module is maintained by the OCA.</p>
 <a class="reference external image-reference" href="https://odoo-community.org">
 <img alt="Odoo Community Association" src="https://odoo-community.org/logo.png" />

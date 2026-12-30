@@ -12,15 +12,18 @@ class TestGitAuth(ProjectGitCase):
     def test_get_token_param(self):
         GitAuth = self.env["project.git.auth"]
         set_param = self.env["ir.config_parameter"].sudo().set_param
+        self.assertFalse(GitAuth._is_token_param_set("project_git.test.token"))
         # Missing sysparam
         with self.assertRaises(UserError):
             GitAuth._get_token_param("project_git.test.token")
         # Insecure demo default: rejected like a missing token
         set_param("project_git.test.token", "token")
+        self.assertFalse(GitAuth._is_token_param_set("project_git.test.token"))
         with self.assertRaises(UserError):
             GitAuth._get_token_param("project_git.test.token")
         # Real token: returned as-is
         set_param("project_git.test.token", "s3cr3t-t0k3n")
+        self.assertTrue(GitAuth._is_token_param_set("project_git.test.token"))
         self.assertEqual(
             GitAuth._get_token_param("project_git.test.token"), "s3cr3t-t0k3n"
         )

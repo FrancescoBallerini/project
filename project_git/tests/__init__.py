@@ -11,3 +11,4 @@ from . import test_project_git_commit
 from . import test_project_git_pull_request
 from . import test_project_task
 from . import test_queue_job
+from . import test_delivery_recovery

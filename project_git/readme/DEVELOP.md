@@ -125,7 +125,16 @@ connects one git hosting platform to this base. It provides:
    in `_get_url_platform` with the same claim-or-`super()` pattern as
    above.
 
-5. **Queue jobs**: every job of the connector runs in the
+5. Optionally, the recovery of the failed deliveries, on
+   `project.project`: `_reprocess_failed_deliveries_<source>(project_url)`
+   reads the delivery log of the webhook from the platform, lets the
+   generic `_select_deliveries_to_resend` choose what to send again, and
+   returns the outcome shown on the queue job. It requires
+   `_get_api_token_key_<source>(project_url)`, returning the system
+   parameter of the API token: the scheduled action skips the
+   repositories without a token.
+
+6. **Queue jobs**: every job of the connector runs in the
    `root.project_git` channel: the `project_git.channel_project_git`
    record, returned by
    `project.git.utils._get_project_git_queue_job_channel()`, whose

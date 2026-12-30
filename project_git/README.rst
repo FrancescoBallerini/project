@@ -61,6 +61,9 @@ Main features:
 - post a message on the pull/merge request with a link to the related
   task(s)
 
+- recover the webhook deliveries lost while Odoo was unreachable, by
+  asking the platform to send them again
+
 - tag the related tasks with the pull/merge request status and the CI
   pipeline status
 
@@ -166,6 +169,26 @@ Technical > Parameters > System Parameters**:
   configuration is fixed.
 - the **API token** used by Odoo to call the platform (e.g.
   ``project_github.token``).
+
+Recovery of the failed deliveries
+---------------------------------
+
+The platforms do not reliably retry a webhook delivery that Odoo did not
+accept, for example because Odoo was down or the webhook secret was
+wrong. The **Project Git: recover failed webhook deliveries** scheduled
+action (**Settings > Technical > Automation > Scheduled Actions**) runs
+every hour, and asks the platform to send these deliveries again. It
+needs no setup besides the API token of the bridge, with the permission
+to manage the webhooks (see the bridge documentation); the repositories
+of a platform without API token are skipped. Archive the scheduled
+action to turn the recovery off.
+
+Each repository has its own queue job, whose result tells how many
+deliveries were resent, or what to fix in the configuration. A run
+resends at most 5 deliveries per repository, and only one when the last
+delivery failed too: the others follow in the next runs, once the
+platform reaches Odoo again. The platform keeps the deliveries for a few
+days only: older events cannot be recovered.
 
 Branch deletion
 ---------------
@@ -371,6 +394,10 @@ own: with the developer mode activated, the jobs are listed under
   ``_process_<event>_<platform>``), the traceback of a failed job tells
   what went wrong; fix the cause (typically a configuration issue) and
   requeue the job from its form — the processing is idempotent.
+- An event without any job: Odoo did not accept the delivery. The
+  webhook page on the platform shows the reason, and a scheduled action
+  asks the platform to send it again every hour (see *Recovery of the
+  failed deliveries* in *Configure*).
 - A PR/MR message that never showed up: when the platform API is
   unreachable, rate limited or in error, the platform library retries
   the call on the spot and, if that is not enough, the posting job is
@@ -511,7 +538,17 @@ references) connects one git hosting platform to this base. It provides:
    in ``_get_url_platform`` with the same claim-or-``super()`` pattern
    as above.
 
-5. **Queue jobs**: every job of the connector runs in the
+5. Optionally, the recovery of the failed deliveries, on
+   ``project.project``:
+   ``_reprocess_failed_deliveries_<source>(project_url)`` reads the
+   delivery log of the webhook from the platform, lets the generic
+   ``_select_deliveries_to_resend`` choose what to send again, and
+   returns the outcome shown on the queue job. It requires
+   ``_get_api_token_key_<source>(project_url)``, returning the system
+   parameter of the API token: the scheduled action skips the
+   repositories without a token.
+
+6. **Queue jobs**: every job of the connector runs in the
    ``root.project_git`` channel: the ``project_git.channel_project_git``
    record, returned by
    ``project.git.utils._get_project_git_queue_job_channel()``, whose

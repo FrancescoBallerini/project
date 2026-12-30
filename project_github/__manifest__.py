@@ -25,9 +25,10 @@
     ],
     "external_dependencies": {
         "python": [
-            # The CI job retry needs the public requester (PyGithub 2.5)
-            # to call the job rerun endpoint; 2.6 adds the triggering
-            # actor shown in the job list
+            # The CI job retry and the delivery recovery need the public
+            # requester (PyGithub 2.5) to call the endpoints that PyGithub
+            # does not wrap; 2.6 adds the triggering actor shown in the
+            # job list
             "PyGithub>=2.6.0",
         ],
     },

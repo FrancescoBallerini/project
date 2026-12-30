@@ -19,7 +19,8 @@ class ProjectGitAuth(models.AbstractModel):
     @api.model
     def _connect_github(self):
         """Connect to github instance and return github object"""
-        return Github(auth=Auth.Token(self._get_token_param("project_github.token")))
+        token_key = self.env["project.project"]._get_api_token_key_github()
+        return Github(auth=Auth.Token(self._get_token_param(token_key)))
 
     @api.model
     def _github_api_user_error(self, err, project_url):
@@ -38,8 +39,9 @@ class ProjectGitAuth(models.AbstractModel):
             return UserError(
                 _(
                     "GitHub rejected the API call (%(error)s): check the "
-                    "token of the project_github.token system parameter.",
+                    "token of the %(key)s system parameter.",
                     error=error_message,
+                    key=self.env["project.project"]._get_api_token_key_github(),
                 )
             )
         if err.status == 404:
