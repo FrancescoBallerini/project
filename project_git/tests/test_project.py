@@ -29,3 +29,14 @@ class TestProjectGitHelpers(ProjectGitCase):
             self.env["project.project"]._get_webhook_url(),
             "https://odoo.example.com/project_git/webhook/",
         )
+
+    def test_is_webhook_url(self):
+        self.env["ir.config_parameter"].sudo().set_param(
+            "web.base.url", "https://odoo.example.com"
+        )
+        Project = self.env["project.project"]
+        url = "https://odoo.example.com/project_git/webhook"
+        self.assertTrue(Project._is_webhook_url(url))
+        self.assertTrue(Project._is_webhook_url(f"{url}/"))
+        self.assertFalse(Project._is_webhook_url("https://ci.example.com/"))
+        self.assertFalse(Project._is_webhook_url(None))

@@ -18,6 +18,7 @@
         "queue_job",
     ],
     "data": [
+        "data/ir_cron.xml",
         "data/message_templates.xml",
         "data/queue_job_channel.xml",
         "views/project_git_branch_view.xml",

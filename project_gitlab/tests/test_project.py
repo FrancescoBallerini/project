@@ -62,6 +62,8 @@ class TestProjectWebhookDeploy(ProjectGitlabCase):
                 "merge_requests_events": True,
                 "pipeline_events": True,
                 "enable_ssl_verification": True,
+                "log_successful_deliveries": True,
+                "log_failed_deliveries": True,
                 "token": WEBHOOK_TOKEN,
             }
         )
@@ -82,9 +84,11 @@ class TestProjectWebhookDeploy(ProjectGitlabCase):
 
     def test_create_webhook_replaces_existing_hook(self):
         stale_hook = self._hook_stub(self.expected_hook_url)
+        # Configured by hand without the trailing slash
+        manual_hook = self._hook_stub(self.expected_hook_url.rstrip("/"))
         foreign_hook = self._hook_stub("https://ci.example.com/hook")
         patcher, client = self._mock_gitlab_for_project(
-            hooks=[stale_hook, foreign_hook]
+            hooks=[stale_hook, manual_hook, foreign_hook]
         )
         with patcher:
             self.gitlab_project.create_project_webhook()
@@ -93,6 +97,7 @@ class TestProjectWebhookDeploy(ProjectGitlabCase):
             get_all=True
         )
         stale_hook.delete.assert_called_once_with()
+        manual_hook.delete.assert_called_once_with()
         foreign_hook.delete.assert_not_called()
         client.projects.get.return_value.hooks.create.assert_called_once()
 

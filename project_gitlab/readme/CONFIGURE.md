@@ -40,6 +40,19 @@ Connect your GitLab repositories, step by step:
    makes the **Retry CI Job (GitLab)** button appear on the projects
    of its repositories.
 
+   Deploying the webhook and recovering the failed deliveries need the
+   `api` scope and at least the Maintainer role on the project. The
+   recovery requires GitLab 17.4 or later, and covers the last 7 days.
+   GitLab also disables a webhook after repeated failures: the recovery
+   re-enables it with a test delivery (GitLab 16.11 or later), but the
+   events that occurred while it was disabled are lost.
+
+   Since GitLab 19.7 a new webhook only logs the failed deliveries by
+   default, but the recovery also needs the successful ones. The
+   **Create Webhooks** button enables both. On a webhook created by
+   hand, enable them under **Delivery logging** in its settings on
+   GitLab.
+
    A missing token — or the demo default shipped by the module — makes
    the API calls fail with an explicit error: replace it with a real
    token.

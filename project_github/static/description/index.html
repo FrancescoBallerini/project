@@ -434,6 +434,10 @@ Parameters</strong>. This token lets Odoo call the GitHub API: fetch the PR
 commits, post messages on the PR, deploy the webhook, retry CI jobs
 (this last one needs the <tt class="docutils literal">repo</tt> scope on a classic token, or the
 Actions read and write permission on a fine-grained one).</p>
+<p>Deploying the webhook and recovering the failed deliveries need the
+permission to manage the webhooks: the <tt class="docutils literal">admin:repo_hook</tt> scope on a
+classic token, or the Webhooks read and write permission on a
+fine-grained one. GitHub keeps the deliveries for 3 days.</p>
 <p>PR commit tracking relies entirely on this fetch: without the token
 no PR commit is tracked (the GitHub webhook data does not include
 usable commit information to fall back on).</p>

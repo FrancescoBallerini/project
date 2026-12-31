@@ -26,5 +26,8 @@ Main features:
 - post a message on the pull/merge request with a link to the related
   task(s)
 
+- recover the webhook deliveries lost while Odoo was unreachable, by
+  asking the platform to send them again
+
 - tag the related tasks with the pull/merge request status and the CI
   pipeline status

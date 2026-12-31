@@ -89,6 +89,11 @@ Connect your GitHub repositories, step by step:
    (this last one needs the ``repo`` scope on a classic token, or the
    Actions read and write permission on a fine-grained one).
 
+   Deploying the webhook and recovering the failed deliveries need the
+   permission to manage the webhooks: the ``admin:repo_hook`` scope on a
+   classic token, or the Webhooks read and write permission on a
+   fine-grained one. GitHub keeps the deliveries for 3 days.
+
    PR commit tracking relies entirely on this fetch: without the token
    no PR commit is tracked (the GitHub webhook data does not include
    usable commit information to fall back on).

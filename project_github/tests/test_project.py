@@ -66,13 +66,16 @@ class TestProjectWebhookDeploy(ProjectGithubCase):
 
     def test_create_webhook_github_replaces_existing_hook(self):
         stale_hook = self._github_hook_stub(self.expected_hook_url)
+        # Configured by hand without the trailing slash
+        manual_hook = self._github_hook_stub(self.expected_hook_url.rstrip("/"))
         foreign_hook = self._github_hook_stub("https://ci.example.com/hook")
         patcher, github_client = self._mock_github_for_project(
-            hooks=[stale_hook, foreign_hook]
+            hooks=[stale_hook, manual_hook, foreign_hook]
         )
         with patcher:
             self.githubcom_project.create_project_webhook()
         stale_hook.delete.assert_called_once_with()
+        manual_hook.delete.assert_called_once_with()
         foreign_hook.delete.assert_not_called()
         github_client.get_repo.return_value.create_hook.assert_called_once()
 

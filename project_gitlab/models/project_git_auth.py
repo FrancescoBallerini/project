@@ -46,9 +46,12 @@ class ProjectGitAuth(models.AbstractModel):
             instance root is derived from it, and selects the per-instance
             token sysparam (project_gitlab.token.<instance root>)
         """
-        url = self._get_gitlab_instance_root(url)
-        token = self._get_token_param("project_gitlab.token." + url)
-        return gitlab.Gitlab(url, private_token=token, retry_transient_errors=True)
+        token_key = self.env["project.project"]._get_api_token_key_gitlab(url)
+        return gitlab.Gitlab(
+            self._get_gitlab_instance_root(url),
+            private_token=self._get_token_param(token_key),
+            retry_transient_errors=True,
+        )
 
     @api.model
     def _gitlab_api_user_error(self, err, project_url):
@@ -59,7 +62,7 @@ class ProjectGitAuth(models.AbstractModel):
         if isinstance(err, GitlabAuthenticationError):
             # The token passed the demo-default guard but the instance
             # rejects it: expired, revoked or mistyped
-            token_key = "project_gitlab.token." + self._get_gitlab_instance_root(
+            token_key = self.env["project.project"]._get_api_token_key_gitlab(
                 project_url
             )
             return UserError(
